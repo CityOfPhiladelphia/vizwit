@@ -1,5 +1,6 @@
 var Backbone = require('backbone')
 var BaseFields = require('./basefields')
+var sqlEndpoint = require('../util/sql-endpoint')
 
 var model = Backbone.Model.extend({
   idAttribute: 'data'
@@ -16,23 +17,36 @@ module.exports = BaseFields.extend({
     this.config = options || {}
   },
   url: function () {
-    return [
-      'https://',
-      this.config.domain,
-      '/api/v2/sql?',
-      'q=SELECT * FROM ' + this.config.dataset + ' LIMIT 0'
-    ].join('')
+    var limit = this.config.endpoint ? 1 : 0
+    var sql = 'SELECT * FROM ' + this.config.dataset + ' LIMIT ' + limit
+    return sqlEndpoint.buildUrl(this.config, sql)
   },
   parse: function (response) {
     var fields = []
 
-    for (var key in response.fields) {
-      fields.push({
-        data: key,
-        title: key,
-        type: response.fields[key].type,
-        defaultContent: ''
-      })
+    if (response && response.fields) {
+      for (var key in response.fields) {
+        fields.push({
+          data: key,
+          title: key,
+          type: response.fields[key].type,
+          defaultContent: ''
+        })
+      }
+      return fields
+    }
+
+    var rows = sqlEndpoint.extractRows(response)
+    if (rows.length) {
+      var sample = rows[0]
+      for (var col in sample) {
+        fields.push({
+          data: col,
+          title: col,
+          type: typeof sample[col] === 'number' ? 'number' : 'string',
+          defaultContent: ''
+        })
+      }
     }
 
     return fields

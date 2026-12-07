@@ -44,11 +44,9 @@
     "underscore": "^1.8.3"
   },
   "devDependencies": {
-    "browserify": "^13.1.1",
-    "del": "^2.0.2",
-    "gulp": "^3.9.0",
-    "gulp-util": "^3.0.6",
-    "merge-stream": "^1.0.0",
+    "browserify": "^17.0.0",
+    "gulp": "^4.0.2",
+    "merge-stream": "^2.0.0",
     "node-jquery-deparam": "0.0.3",
     "node-static": "^0.7.7",
     "sinon": "^1.17.2",
@@ -57,10 +55,10 @@
     "tap-spec": "^4.1.1",
     "tape": "^4.4.0",
     "tape-run": "^2.1.1",
-    "uglifyify": "^3.0.2",
-    "vinyl-buffer": "^1.0.0",
-    "vinyl-source-stream": "^1.1.0",
-    "watchify": "^3.3.1"
+    "uglifyify": "^5.0.2",
+    "vinyl-buffer": "^1.0.1",
+    "vinyl-source-stream": "^2.0.0",
+    "watchify": "^4.0.0"
   },
   "browserify": {
     "transform": [

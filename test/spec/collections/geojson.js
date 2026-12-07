@@ -47,3 +47,13 @@ test('geojson: should output geojson', function (t) {
   t.equal(outGeoJSON.type, 'FeatureCollection', 'should have "type" property with value "FeatureCollection"')
   t.equal(outGeoJSON.features.length, 2, 'should have "features" property with length of 2')
 })
+
+test('geojson: should unwrap FeatureCollection nested under data', function (t) {
+  t.plan(2)
+  var fixtures = setup()
+  fixtures.collection.fetch()
+  respond(fixtures.server, { data: sampleData })
+  t.equal(fixtures.collection.length, 2, 'length is 2')
+  var outGeoJSON = fixtures.collection.toGeoJSON()
+  t.equal(outGeoJSON.features.length, 2, 'should have "features" property with length of 2')
+})
