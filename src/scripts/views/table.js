@@ -1,9 +1,10 @@
+var $ = require('jquery')
 var _ = require('underscore')
 var Card = require('./card')
 var LoaderOn = require('../util/loader').on
 var LoaderOff = require('../util/loader').off
-require('datatables')
-require('datatables/media/js/dataTables.bootstrap')
+require('datatables.net')(window, $)
+require('datatables.net-bs')(window, $)
 require('bootstrap/js/tooltip')
 
 var hideColumns = function (columns, columnsToHide) {

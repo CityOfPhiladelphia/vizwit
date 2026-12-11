@@ -85,24 +85,27 @@ function scripts (src, dest, watch) {
   if (watch) {
     bundle = watchify(bundle)
 
-    bundle.on('update', function () { compileBundle(bundle, dest) }) // when a dependency changes, recompile
+    bundle.on('update', function () { compileBundle(bundle, dest, true) }) // when a dependency changes, recompile
     bundle.on('log', console.log) // output build logs to terminal
   } else {
     bundle.transform({ global: true }, 'uglifyify')
   }
 
-  return compileBundle(bundle, dest)
+  return compileBundle(bundle, dest, watch)
 }
 
 /**
 * Compile a browserify bundle (used by multiple tasks)
 */
-function compileBundle (bundle, dest) {
-  return bundle.bundle()
-    .on('error', function (err) {
+function compileBundle (bundle, dest, watch) {
+  var stream = bundle.bundle()
+  if (watch) {
+    stream = stream.on('error', function (err) {
       console.error('Browserify Error:', err.message)
       this.emit('end')
     })
+  }
+  return stream
     .pipe(source(dest))
     .pipe(buffer())
     .pipe(gulp.dest(dir.prod + 'scripts/'))
