@@ -8,6 +8,9 @@ module.exports = Backbone.Collection.extend({
     this.idAttribute = options.boundariesId || 'objectid'
   },
   parse: function (response, options) {
+    if (response && response.data && response.data.features) {
+      return response.data.features
+    }
     return response.features
   },
   toGeoJSON: function () {

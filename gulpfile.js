@@ -1,3 +1,4 @@
+var fs = require('fs')
 var gulp = require('gulp')
 var _ = require('underscore')
 var browserify = require('browserify')
@@ -5,8 +6,6 @@ var babelify = require('babelify')
 var watchify = require('watchify')
 var source = require('vinyl-source-stream')
 var buffer = require('vinyl-buffer')
-var gutil = require('gulp-util')
-var del = require('del')
 var mergeStream = require('merge-stream')
 
 var dir = {
@@ -14,57 +13,64 @@ var dir = {
   prod: './dist/'
 }
 
-gulp.task('build', ['clean'], function () {
-  gulp.start('scripts', 'styles', 'data', 'html', 'cname')
-})
+function clean (cb) {
+  fs.rmSync(dir.prod, { recursive: true, force: true })
+  cb()
+}
 
-gulp.task('watch', ['clean'], function () {
-  gulp.start('scripts-watch', 'styles', 'data', 'html', 'cname')
-  gulp.watch(dir.dev + 'styles/*css', ['styles'])
-  gulp.watch(dir.dev + '*.html', ['html'])
-})
+function cname () {
+  return gulp.src('CNAME', { allowEmpty: true })
+    .pipe(gulp.dest(dir.prod))
+}
 
-gulp.task('scripts', function () {
+function html () {
+  return gulp.src(dir.dev + '*.html')
+    .pipe(gulp.dest(dir.prod))
+}
+
+function styles () {
+  return gulp.src(dir.dev + 'styles/*.css')
+    .pipe(gulp.dest(dir.prod + 'styles/'))
+}
+
+function data () {
+  return gulp.src(dir.dev + 'data/*.json')
+    .pipe(gulp.dest(dir.prod + 'data/'))
+}
+
+function buildScripts () {
   return mergeStream(
     scripts(dir.dev + 'scripts/vizwit-loader.js', 'vizwit-loader.js'),
     scripts(dir.dev + 'scripts/vizwit-embed.js', 'vizwit-embed.js'),
     scripts(dir.dev + 'scripts/vizwit-editor.js', 'vizwit-editor.js'),
     scripts(dir.dev + 'scripts/vizwit-onpage.js', 'vizwit-onpage.js')
   )
-})
+}
 
-gulp.task('scripts-watch', function () {
+function watchScripts () {
   return mergeStream(
     scripts(dir.dev + 'scripts/vizwit-loader.js', 'vizwit-loader.js', true),
     scripts(dir.dev + 'scripts/vizwit-embed.js', 'vizwit-embed.js', true),
     scripts(dir.dev + 'scripts/vizwit-editor.js', 'vizwit-editor.js', true),
     scripts(dir.dev + 'scripts/vizwit-onpage.js', 'vizwit-onpage.js', true)
   )
-})
+}
 
-gulp.task('cname', function () {
-  return gulp.src('CNAME')
-    .pipe(gulp.dest(dir.prod))
-})
+function watchFiles () {
+  gulp.watch(dir.dev + 'styles/*.css', styles)
+  gulp.watch(dir.dev + '*.html', html)
+}
 
-gulp.task('html', function () {
-  return gulp.src(dir.dev + '*.html')
-    .pipe(gulp.dest(dir.prod))
-})
+gulp.task('clean', clean)
+gulp.task('cname', cname)
+gulp.task('html', html)
+gulp.task('styles', styles)
+gulp.task('data', data)
+gulp.task('scripts', buildScripts)
+gulp.task('scripts-watch', watchScripts)
 
-gulp.task('styles', function () {
-  return gulp.src(dir.dev + 'styles/*.css')
-    .pipe(gulp.dest(dir.prod + 'styles/'))
-})
-
-gulp.task('data', function () {
-  return gulp.src(dir.dev + 'data/*.json')
-    .pipe(gulp.dest(dir.prod + 'data/'))
-})
-
-gulp.task('clean', function (cb) {
-  return del(dir.prod, cb)
-})
+gulp.task('build', gulp.series(clean, gulp.parallel(buildScripts, styles, data, html, cname)))
+gulp.task('watch', gulp.series(clean, gulp.parallel(watchScripts, styles, data, html, cname, watchFiles)))
 
 /**
 * Build scripts and optionally watch for changes
@@ -80,7 +86,7 @@ function scripts (src, dest, watch) {
     bundle = watchify(bundle)
 
     bundle.on('update', function () { compileBundle(bundle, dest) }) // when a dependency changes, recompile
-    bundle.on('log', gutil.log) // output build logs to terminal
+    bundle.on('log', console.log) // output build logs to terminal
   } else {
     bundle.transform({ global: true }, 'uglifyify')
   }
@@ -93,8 +99,11 @@ function scripts (src, dest, watch) {
 */
 function compileBundle (bundle, dest) {
   return bundle.bundle()
-    .on('error', gutil.log.bind(gutil, 'Browserify Error'))
+    .on('error', function (err) {
+      console.error('Browserify Error:', err.message)
+      this.emit('end')
+    })
     .pipe(source(dest))
-    .pipe(buffer()) // buffer file contents (is this necessary?)
+    .pipe(buffer())
     .pipe(gulp.dest(dir.prod + 'scripts/'))
 }

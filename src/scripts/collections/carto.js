@@ -4,6 +4,7 @@ var Promise = require('bluebird')
 var BaseProvider = require('./baseprovider')
 var squel = require('squel')
 var CartoFields = require('./carto-fields')
+var sqlEndpoint = require('../util/sql-endpoint')
 
 module.exports = BaseProvider.extend({
   initialize: function (models, options) {
@@ -46,7 +47,11 @@ module.exports = BaseProvider.extend({
       if (this.config.offset) query.offset(this.config.offset)
 
       // Order by
-      query.order(this.config.order || 'cartodb_id', '')
+      if (this.config.order) {
+        query.order(this.config.order, '')
+      } else if (!this.config.endpoint) {
+        query.order('cartodb_id', '')
+      }
     }
 
     // Where
@@ -69,10 +74,7 @@ module.exports = BaseProvider.extend({
     // Limit
     if (this.config.limit) query.limit(this.config.limit)
 
-    var output = 'https://' + this.config.domain +
-           '/api/v2/sql?q=' + encodeURIComponent(query.toString())
-
-    return output
+    return sqlEndpoint.buildUrl(this.config, query.toString())
   },
 
   exportUrl: function () {
@@ -83,7 +85,12 @@ module.exports = BaseProvider.extend({
     this.config.limit = null // defaults to 5000
 
     // Get the URL
-    var url = this.url() + '&format=csv'
+    var url = this.url()
+    if (!this.config.endpoint) {
+      url += '&format=csv'
+    } else if (this.config.exportFormat) {
+      url += '&format=' + encodeURIComponent(this.config.exportFormat)
+    }
 
     // Set the value back
     this.config.limit = oldLimit
@@ -92,7 +99,7 @@ module.exports = BaseProvider.extend({
   },
 
   parse: function (response) {
-    return response.rows
+    return sqlEndpoint.extractRows(response)
   },
 
   getRecordCount: function () {
@@ -119,7 +126,8 @@ module.exports = BaseProvider.extend({
       // technically returns a $.Deferred but bluebird throws a warning when
       // returning a promise from within DataTables .ajax
       return $.getJSON(url).then(function (response) {
-        self.recordCount = response.rows.length ? response.rows[0].value : 0
+        var rows = sqlEndpoint.extractRows(response)
+        self.recordCount = rows.length ? Number(rows[0].value) : 0
         return self.recordCount
       })
     }
