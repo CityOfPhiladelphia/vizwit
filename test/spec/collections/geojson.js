@@ -57,3 +57,22 @@ test('geojson: should unwrap FeatureCollection nested under data', function (t) 
   var outGeoJSON = fixtures.collection.toGeoJSON()
   t.equal(outGeoJSON.features.length, 2, 'should have "features" property with length of 2')
 })
+
+test('geojson: should deduplicate fetches and clone features when boundariesCache is shared', function (t) {
+  t.plan(4)
+  var server = sinon.fakeServer.create()
+  var cache = {}
+  var c1 = new GeoJSON(null, { boundaries: 'shared-url', boundariesCache: cache })
+  var c2 = new GeoJSON(null, { boundaries: 'shared-url', boundariesCache: cache })
+
+  c1.fetch()
+  c2.fetch()
+  t.equal(server.requests.length, 1, 'only sends one HTTP request')
+
+  respond(server, { data: sampleData })
+  t.equal(c1.length, 2, 'first collection has 2 features')
+  t.equal(c2.length, 2, 'second collection has 2 features')
+
+  c1.at(0).get('properties').value = 42
+  t.notEqual(c2.at(0).get('properties').value, 42, 'properties are cloned independently')
+})

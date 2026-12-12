@@ -6,6 +6,7 @@ var vizwit = require('./vizwit')
 
 var vent = _.clone(Backbone.Events)
 var fieldsCache = {}
+var boundariesCache = {}
 
 $(document).ready(function () {
   $('script.vizwit').each(function (scriptTag) {
@@ -29,7 +30,8 @@ function render (containerEl, config) {
 
       vizwit.init(cardEl, config, {
         vent: vent,
-        fieldsCache: fieldsCache
+        fieldsCache: fieldsCache,
+        boundariesCache: boundariesCache
       })
     })
   })

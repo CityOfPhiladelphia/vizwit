@@ -17,6 +17,7 @@ exports.init = function (container, config, opts) {
   opts = opts || {}
   opts.vent = opts.vent || _.clone(Backbone.Events)
   opts.fieldsCache = opts.fieldsCache || {}
+  opts.boundariesCache = opts.boundariesCache || {}
 
   // Get provider
   if (!config.provider) config.provider = 'socrata' // set default for backwards compatibility
@@ -77,7 +78,7 @@ exports.init = function (container, config, opts) {
         config: config,
         el: container,
         collection: collection,
-        boundaries: new GeoJSON(null, config),
+        boundaries: new GeoJSON(null, _.extend({ boundariesCache: opts.boundariesCache }, config)),
         filteredCollection: filteredCollection,
         vent: opts.vent
       })

@@ -149,3 +149,40 @@ test('sql-endpoint: Carto collection uses table&count_only=true for simple count
   t.ok(grouped.url().indexOf('?sql=') !== -1, 'uses ?sql= for GROUP BY queries')
   t.ok(grouped.url().indexOf('LIMIT%20999') !== -1, 'defaults to LIMIT 999 for GROUP BY on generic endpoints')
 })
+
+test('sql-endpoint: Carto collection uses table&fields for pre-aggregated labelField+valueField charts', function (t) {
+  t.plan(4)
+  var collection = new Carto(null, {
+    config: {
+      endpoint: 'https://api-prod.phila.gov/databridge-api/v1/get',
+      dataset: 'child_blood_lead_levels_by_zip',
+      labelField: 'zip_code',
+      valueField: 'perc_5plus'
+    }
+  })
+
+  t.equal(collection.getTriggerField(), 'zip_code')
+  t.equal(
+    collection.url(),
+    'https://api-prod.phila.gov/databridge-api/v1/get?table=child_blood_lead_levels_by_zip&fields=zip_code%2Cperc_5plus'
+  )
+
+  var parsed = collection.parse({
+    data: {
+      type: 'FeatureCollection',
+      features: [
+        { type: 'Feature', properties: { zip_code: '19120', perc_5plus: 8.5 } }
+      ]
+    }
+  })
+  t.deepEqual(parsed, [{ label: '19120', value: 8.5 }])
+
+  collection.setFilter({
+    field: 'zip_code',
+    expression: { type: '=', value: '19120' }
+  })
+  t.equal(
+    collection.url(),
+    "https://api-prod.phila.gov/databridge-api/v1/get?table=child_blood_lead_levels_by_zip&fields=zip_code%2Cperc_5plus&where=zip_code%20%3D%20'19120'"
+  )
+})

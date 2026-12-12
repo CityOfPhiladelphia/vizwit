@@ -14,7 +14,7 @@ module.exports = Backbone.Collection.extend({
   initialize: function (models, options) {
     options = options || {}
     this.config = options.config || {}
-    if (!this.config.triggerField) this.config.triggerField = this.config.groupBy
+    if (!this.config.triggerField) this.config.triggerField = this.config.groupBy || this.config.labelField
     if (!this.config.baseFilters) this.config.baseFilters = []
     if (!this.config.filters) this.config.filters = {}
 

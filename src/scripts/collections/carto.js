@@ -37,6 +37,27 @@ module.exports = BaseProvider.extend({
       })
     }
 
+    // Use ?table=...&fields=... (PostgREST/AGO/Carto) for pre-aggregated labelField + valueField charts
+    if (this.config.endpoint &&
+      this.config.labelField &&
+      this.config.valueField &&
+      !this.config.groupBy &&
+      !this.config.aggregateFunction &&
+      sqlEndpoint.isSimpleIdentifier(this.config.labelField) &&
+      sqlEndpoint.isSimpleIdentifier(this.config.valueField) &&
+      sqlEndpoint.isSimpleTableWhere(filters, this.config.search)) {
+      var fieldWhereParts = _.map(filters, function (filter) {
+        return this.parseExpression(filter.field, filter.expression)
+      }, this)
+
+      return sqlEndpoint.buildTableUrl(this.config, {
+        table: this.config.dataset,
+        fields: this.config.labelField.trim() + ',' + this.config.valueField.trim(),
+        where: fieldWhereParts.length ? fieldWhereParts.join(' and ') : null,
+        limit: this.config.limit || null
+      })
+    }
+
     var query = squel.select()
     query.from(this.config.dataset)
 
@@ -65,6 +86,8 @@ module.exports = BaseProvider.extend({
         } else {
           query.order('value', false)
         }
+      } else if (this.config.labelField) {
+        query.field(this.config.labelField + ' as label')
       }
     } else {
       // Offset
@@ -127,7 +150,23 @@ module.exports = BaseProvider.extend({
   },
 
   parse: function (response) {
-    return sqlEndpoint.extractRows(response)
+    var rows = sqlEndpoint.extractRows(response)
+    if (this.config.endpoint &&
+      this.config.labelField &&
+      this.config.valueField &&
+      !this.config.groupBy &&
+      !this.config.aggregateFunction) {
+      var labelKey = this.config.labelField.trim()
+      var valueKey = this.config.valueField.trim()
+      return _.map(rows, function (row) {
+        if (row.label !== undefined && row.value !== undefined) return row
+        return {
+          label: row[labelKey],
+          value: row[valueKey]
+        }
+      })
+    }
+    return rows
   },
 
   getRecordCount: function () {
