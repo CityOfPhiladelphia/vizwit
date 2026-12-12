@@ -91,7 +91,7 @@ test('sql-endpoint: Carto collection omits default cartodb_id order for generic 
 })
 
 test('sql-endpoint: Carto collection uses table&count_only=true for simple count queries', function (t) {
-  t.plan(4)
+  t.plan(5)
 
   // Simple count(*) without filters
   var countAll = new Carto(null, {
@@ -138,7 +138,7 @@ test('sql-endpoint: Carto collection uses table&count_only=true for simple count
   })
   t.ok(complexFilter.url().indexOf('?sql=') !== -1, 'falls back to ?sql= for CASE WHEN filters')
 
-  // GROUP BY query stays on ?sql=
+  // GROUP BY query stays on ?sql= and defaults to LIMIT 999 on generic endpoints
   var grouped = new Carto(null, {
     config: {
       endpoint: 'https://api-prod.phila.gov/databridge-api/v1/get',
@@ -147,4 +147,5 @@ test('sql-endpoint: Carto collection uses table&count_only=true for simple count
     }
   })
   t.ok(grouped.url().indexOf('?sql=') !== -1, 'uses ?sql= for GROUP BY queries')
+  t.ok(grouped.url().indexOf('LIMIT%20999') !== -1, 'defaults to LIMIT 999 for GROUP BY on generic endpoints')
 })

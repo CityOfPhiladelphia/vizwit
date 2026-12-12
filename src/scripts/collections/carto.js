@@ -95,8 +95,12 @@ module.exports = BaseProvider.extend({
       query.where(fullTextQuery)
     }
 
-    // Limit
-    if (this.config.limit) query.limit(this.config.limit)
+    // Limit (databridge-api rejects >= 1,000 rows with HTTP 413 on ?sql= queries)
+    var limit = this.config.limit
+    if (!limit && this.config.endpoint && this.config.groupBy) {
+      limit = 999
+    }
+    if (limit) query.limit(limit)
 
     return sqlEndpoint.buildUrl(this.config, query.toString())
   },
