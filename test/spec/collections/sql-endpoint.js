@@ -22,8 +22,8 @@ test('sql-endpoint: builds URL for generic endpoint', function (t) {
   t.equal(cartoUrl, 'https://phl.carto.com/api/v2/sql?q=SELECT%201')
 })
 
-test('sql-endpoint: extracts rows from wrapped GeoJSON and Carto responses', function (t) {
-  t.plan(3)
+test('sql-endpoint: extracts rows from wrapped GeoJSON, Carto, and count_only responses', function (t) {
+  t.plan(4)
   var wrapped = {
     data: {
       type: 'FeatureCollection',
@@ -46,9 +46,12 @@ test('sql-endpoint: extracts rows from wrapped GeoJSON and Carto responses', fun
     features: [{ type: 'Feature', properties: { code: '19120' } }]
   }
   t.deepEqual(sqlEndpoint.extractRows(geojson), [{ code: '19120' }])
+
+  var countOnly = { meta: { records_total: 6035176 } }
+  t.deepEqual(sqlEndpoint.extractRows(countOnly), [{ value: 6035176 }])
 })
 
-test('sql-endpoint: CartoFields uses LIMIT 1 and infers fields from sample row', function (t) {
+test('sql-endpoint: CartoFields uses table&limit=1 and infers fields from sample row', function (t) {
   t.plan(2)
   var fields = new CartoFields(null, {
     endpoint: 'https://api-prod.phila.gov/databridge-api/v1/get',
@@ -56,7 +59,7 @@ test('sql-endpoint: CartoFields uses LIMIT 1 and infers fields from sample row',
   })
   t.equal(
     fields.url(),
-    'https://api-prod.phila.gov/databridge-api/v1/get?sql=SELECT%20*%20FROM%20public_cases_fc%20LIMIT%201'
+    'https://api-prod.phila.gov/databridge-api/v1/get?table=public_cases_fc&limit=1'
   )
 
   var parsed = fields.parse({
@@ -85,4 +88,63 @@ test('sql-endpoint: Carto collection omits default cartodb_id order for generic 
     collection.url(),
     'https://api-prod.phila.gov/databridge-api/v1/get?sql=SELECT%20*%20FROM%20public_cases_fc'
   )
+})
+
+test('sql-endpoint: Carto collection uses table&count_only=true for simple count queries', function (t) {
+  t.plan(4)
+
+  // Simple count(*) without filters
+  var countAll = new Carto(null, {
+    config: {
+      endpoint: 'https://api-prod.phila.gov/databridge-api/v1/get',
+      dataset: 'public_cases_fc',
+      aggregateFunction: 'count'
+    }
+  })
+  t.equal(
+    countAll.url(),
+    'https://api-prod.phila.gov/databridge-api/v1/get?table=public_cases_fc&count_only=true'
+  )
+
+  // Count of specific column with simple filter
+  var countFieldFiltered = new Carto(null, {
+    config: {
+      endpoint: 'https://api-prod.phila.gov/databridge-api/v1/get',
+      dataset: 'public_cases_fc',
+      aggregateFunction: 'count',
+      aggregateField: 'service_name'
+    }
+  })
+  countFieldFiltered.setFilter({
+    field: 'status',
+    expression: { type: '=', value: 'Open' }
+  })
+  t.equal(
+    countFieldFiltered.url(),
+    "https://api-prod.phila.gov/databridge-api/v1/get?table=public_cases_fc&count_only=true&where=status%20%3D%20'Open'%20and%20service_name%20IS%20NOT%20NULL"
+  )
+
+  // Complex SQL filter expression falls back to ?sql=
+  var complexFilter = new Carto(null, {
+    config: {
+      endpoint: 'https://api-prod.phila.gov/databridge-api/v1/get',
+      dataset: 'public_cases_fc',
+      aggregateFunction: 'count'
+    }
+  })
+  complexFilter.setFilter({
+    field: "CASE WHEN service_name = 'Information Request' THEN 'Information Request' ELSE 'Service Request' END",
+    expression: { type: '=', value: 'Service Request' }
+  })
+  t.ok(complexFilter.url().indexOf('?sql=') !== -1, 'falls back to ?sql= for CASE WHEN filters')
+
+  // GROUP BY query stays on ?sql=
+  var grouped = new Carto(null, {
+    config: {
+      endpoint: 'https://api-prod.phila.gov/databridge-api/v1/get',
+      dataset: 'public_cases_fc',
+      groupBy: 'status'
+    }
+  })
+  t.ok(grouped.url().indexOf('?sql=') !== -1, 'uses ?sql= for GROUP BY queries')
 })

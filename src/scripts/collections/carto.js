@@ -13,6 +13,30 @@ module.exports = BaseProvider.extend({
   fieldsCollection: CartoFields,
   url: function () {
     var filters = this.config.baseFilters.concat(this.getFilters())
+
+    // Use ?table=...&count_only=true (PostgREST) for simple count queries on generic endpoints
+    if (this.config.endpoint &&
+      !this.config.valueField &&
+      !this.config.groupBy &&
+      this.config.aggregateFunction &&
+      this.config.aggregateFunction.toLowerCase() === 'count' &&
+      (!this.config.aggregateField || this.config.aggregateField === '*' || sqlEndpoint.isSimpleIdentifier(this.config.aggregateField)) &&
+      sqlEndpoint.isSimpleTableWhere(filters, this.config.search)) {
+      var whereParts = _.map(filters, function (filter) {
+        return this.parseExpression(filter.field, filter.expression)
+      }, this)
+
+      if (this.config.aggregateField && this.config.aggregateField !== '*') {
+        whereParts.push(this.config.aggregateField.trim() + ' IS NOT NULL')
+      }
+
+      return sqlEndpoint.buildTableUrl(this.config, {
+        table: this.config.dataset,
+        count_only: 'true',
+        where: whereParts.length ? whereParts.join(' and ') : null
+      })
+    }
+
     var query = squel.select()
     query.from(this.config.dataset)
 

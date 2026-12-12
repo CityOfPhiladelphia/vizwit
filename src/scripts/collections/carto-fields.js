@@ -17,8 +17,13 @@ module.exports = BaseFields.extend({
     this.config = options || {}
   },
   url: function () {
-    var limit = this.config.endpoint ? 1 : 0
-    var sql = 'SELECT * FROM ' + this.config.dataset + ' LIMIT ' + limit
+    if (this.config.endpoint) {
+      return sqlEndpoint.buildTableUrl(this.config, {
+        table: this.config.dataset,
+        limit: 1
+      })
+    }
+    var sql = 'SELECT * FROM ' + this.config.dataset + ' LIMIT 0'
     return sqlEndpoint.buildUrl(this.config, sql)
   },
   parse: function (response) {
