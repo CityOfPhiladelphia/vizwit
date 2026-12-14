@@ -1,5 +1,6 @@
 var _ = require('underscore')
 var L = require('leaflet')
+var numbro = require('numbro')
 var Card = require('./card')
 var LoaderOn = require('../util/loader').on
 var LoaderOff = require('../util/loader').off
@@ -122,11 +123,17 @@ module.exports = Card.extend({
     // Construct popup HTML (TODO: Move to template)
     var label = layer.feature.properties[this.boundaries.label]
     var total = layer.feature.properties.value || 0 // default to 0
+    var formatValue = _.bind(function (val) {
+      if (this.config.valueFormat) {
+        return numbro(val).format(this.config.valueFormat)
+      }
+      return val.toLocaleString()
+    }, this)
     var popupContent = '<div class="marker-title">' +
 			'<h2>' + label + '</h2>' +
-			'Total: ' + total.toLocaleString()
+			'Total: ' + formatValue(total)
     if (layer.feature.properties.filteredValue !== undefined) {
-      popupContent += '<br>Filtered Amount: ' + layer.feature.properties.filteredValue.toLocaleString()
+      popupContent += '<br>Filtered Amount: ' + formatValue(layer.feature.properties.filteredValue)
     }
     popupContent += '</div>'
 

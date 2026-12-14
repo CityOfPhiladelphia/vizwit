@@ -1,5 +1,6 @@
 var $ = require('jquery')
 var _ = require('underscore')
+var numbro = require('numbro')
 var Card = require('./card')
 var LoaderOn = require('../util/loader').on
 var LoaderOff = require('../util/loader').off
@@ -25,6 +26,22 @@ var addDescriptionToTitle = function (column) {
     column.title += ' ' + tooltip(column.description)
   }
   return column
+}
+
+var addColumnFormats = function (columns, columnFormats) {
+  if (!columnFormats) return columns
+  return columns.map(function (column) {
+    if (columnFormats[column.data]) {
+      var format = columnFormats[column.data]
+      column.render = function (data, type) {
+        if (type === 'display' && data !== null && data !== undefined && data !== '') {
+          return numbro(Number(data)).format(format)
+        }
+        return data
+      }
+    }
+    return column
+  })
 }
 
 module.exports = Card.extend({
@@ -56,6 +73,7 @@ module.exports = Card.extend({
         columns = hideColumns(columns, this.config.columnsToHide)
 
         columns = columns.map(addDescriptionToTitle)
+        columns = addColumnFormats(columns, this.config.columnFormats)
 
         // Initialize the table
         var container = this.$('.card-content table')

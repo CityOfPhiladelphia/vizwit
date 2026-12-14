@@ -158,13 +158,17 @@ module.exports = BaseProvider.extend({
       !this.config.aggregateFunction) {
       var labelKey = this.config.labelField.trim()
       var valueKey = this.config.valueField.trim()
-      return _.map(rows, function (row) {
+      var mapped = _.map(rows, function (row) {
         if (row.label !== undefined && row.value !== undefined) return row
         return {
           label: row[labelKey],
           value: row[valueKey]
         }
       })
+      mapped.sort(function (a, b) {
+        return (Number(b.value) || 0) - (Number(a.value) || 0)
+      })
+      return mapped
     }
     return rows
   },

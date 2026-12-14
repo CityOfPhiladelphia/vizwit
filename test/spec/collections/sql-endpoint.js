@@ -171,11 +171,15 @@ test('sql-endpoint: Carto collection uses table&fields for pre-aggregated labelF
     data: {
       type: 'FeatureCollection',
       features: [
+        { type: 'Feature', properties: { zip_code: '19102', perc_5plus: 2.1 } },
         { type: 'Feature', properties: { zip_code: '19120', perc_5plus: 8.5 } }
       ]
     }
   })
-  t.deepEqual(parsed, [{ label: '19120', value: 8.5 }])
+  t.deepEqual(parsed, [
+    { label: '19120', value: 8.5 },
+    { label: '19102', value: 2.1 }
+  ])
 
   collection.setFilter({
     field: 'zip_code',
